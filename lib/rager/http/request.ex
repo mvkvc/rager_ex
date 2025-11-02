@@ -1,0 +1,26 @@
+defmodule Rager.Http.Request do
+  @moduledoc false
+
+  @enforce_keys [:url]
+  defstruct [
+    :url,
+    verb: :get,
+    headers: %{},
+    body: nil,
+    timeout: nil,
+    stream: false,
+    options: []
+  ]
+
+  @type verb :: :get | :post | :put | :delete | :patch
+
+  @type t() :: %__MODULE__{
+          url: String.t(),
+          verb: verb(),
+          headers: map(),
+          body: String.t() | nil,
+          timeout: integer() | nil,
+          stream: boolean(),
+          options: keyword()
+        }
+end

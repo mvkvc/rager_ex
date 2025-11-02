@@ -15,11 +15,17 @@ format:
 lint:
     mix lint
 
-test:
+test: services-up
     mix test
 
 check:
     mix precommit
+
+services-up:
+    docker compose up -d
+
+services-down:
+    docker compose down
 
 ci-lint:
     act -W .github/workflows/lint.yml
