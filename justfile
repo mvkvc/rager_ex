@@ -7,7 +7,10 @@ deps:
 clean-deps:
     rm -rf _build .direnv .elixir_ls .expert .mix deps doc
 
-clean: clean-deps
+clean-cache:
+    find test/support/cache -mindepth 1 ! -name '.keep' -exec rm -rf {} +
+
+clean: clean-deps clean-cache
 
 format:
     mix format
@@ -18,7 +21,7 @@ lint:
 test: services-up
     mix test
 
-check:
+check: services-up format
     mix precommit
 
 services-up:

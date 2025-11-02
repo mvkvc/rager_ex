@@ -1,6 +1,7 @@
 defmodule Rager.Http.Response do
   @moduledoc false
 
+  @derive Jason.Encoder
   @enforce_keys [:status]
   defstruct [
     :status,

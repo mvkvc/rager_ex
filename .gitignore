@@ -4,10 +4,13 @@
 .hex/
 .mix/
 .vscode/
-lib_/
-priv/plts/
-test_/
+priv/plts/**/*
+!priv/plts/.keep
+test/support/cache/**/*
+!test/support/cache/.keep
 .env
+lib_/
+test_/
 
 # The directory Mix will write compiled artifacts to.
 /_build/

@@ -1,6 +1,7 @@
 defmodule Rager.Http.Request do
   @moduledoc false
 
+  @derive Jason.Encoder
   @enforce_keys [:url]
   defstruct [
     :url,

@@ -9,15 +9,19 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     
     strategy:
       matrix:
         include:
-          - elixir: "1.16"
-            otp: "26"
           - elixir: "1.19"
             otp: "28"
+    
+    services:
+      httpbin:
+        image: kennethreitz/httpbin
+        ports:
+          - 81:80
     
     steps:
     - uses: actions/checkout@v4
@@ -32,12 +36,19 @@ jobs:
         path: |
           deps
           _build
-        key: ${{ runner.os }}-mix-${{ matrix.elixir }}-${{ matrix.otp }}-${{ hashFiles('**/mix.lock') }}
+        key: ${{ runner.os }}-mix-${{ hashFiles('**/mix.lock') }}
         restore-keys: |
-          ${{ runner.os }}-mix-${{ matrix.elixir }}-${{ matrix.otp }}-
+          ${{ runner.os }}-mix-
+          
+    - uses: actions/cache@v4
+      with:
+        path: test/support/cache
+        key: ${{ runner.os }}-test-cache-${{ hashFiles('test/rager/**/*_test.exs') }}
+        restore-keys: |
+          ${{ runner.os }}-test-cache-
           
     - run: mix deps.get
       
     - run: mix compile --warnings-as-errors
       
-    - run: mix test
+    - run: HTTPBIN_URL=http://localhost:81 mix test
