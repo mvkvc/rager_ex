@@ -6,6 +6,7 @@ defmodule RagerTestHarness.Http do
   alias Rager.Http.Response
 
   defmacro __using__(opts) do
+    # credo:disable-for-next-line Credo.Check.Refactor.LongQuoteBlocks
     quote do
       use ExUnit.Case, async: false
 
