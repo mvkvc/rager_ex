@@ -3,11 +3,21 @@ defmodule Rager do
   Documentation for `Rager`.
   """
 
-  @type options() :: Rager.Template.Options
+  @type operation() :: :template | :search
 
-  @type input() :: Rager.Template.Provider.input()
+  @type options() ::
+          Rager.Template.Options.t()
+          | Rager.Search.Options.t()
 
-  @type output() :: Rager.Template.Provider.output()
+  @type input() ::
+          Rager.Template.Provider.input()
+          | Rager.Search.Provider.input()
 
-  @type error() :: Rager.Template.Provider.error()
+  @type output() ::
+          Rager.Template.Provider.output()
+          | Rager.Search.Provider.output()
+
+  @type error() ::
+          Rager.Template.Provider.error()
+          | Rager.Search.Provider.error()
 end

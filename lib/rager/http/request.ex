@@ -10,7 +10,7 @@ defmodule Rager.Http.Request do
     body: nil,
     timeout: nil,
     stream: false,
-    options: []
+    client_options: []
   ]
 
   @type verb :: :get | :post | :put | :delete | :patch
@@ -22,6 +22,6 @@ defmodule Rager.Http.Request do
           body: String.t() | nil,
           timeout: integer() | nil,
           stream: boolean(),
-          options: keyword()
+          client_options: keyword()
         }
 end

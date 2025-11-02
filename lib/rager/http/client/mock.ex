@@ -1,6 +1,7 @@
 defmodule Rager.Http.Client.Mock do
   @moduledoc false
 
+  alias Rager.Http.Helper
   alias Rager.Http.Request
   alias Rager.Http.Response
 
@@ -26,24 +27,24 @@ defmodule Rager.Http.Client.Mock do
 
   @spec get_cache_file(Request.t()) :: String.t()
   defp get_cache_file(request) do
-    Keyword.get(request.options, :mock_cache_file) ||
+    Keyword.get(request.client_options, :mock_cache_file) ||
       Application.fetch_env!(:rager, :mock_cache_file)
   end
 
   @spec get_fallback_client(Request.t()) :: Rager.Http.Client.adapter()
   defp get_fallback_client(request) do
-    Keyword.get(request.options, :mock_fallback_client) ||
+    Keyword.get(request.client_options, :mock_fallback_client) ||
       Application.fetch_env!(:rager, :http_client)
   end
 
   @spec generate_cache_key(Request.t()) :: String.t()
   defp generate_cache_key(request) do
-    clean_options =
-      request.options
+    clean_client_options =
+      request.client_options
       |> Keyword.drop([:mock_cache_file, :mock_fallback_client])
       |> Enum.into(%{})
 
-    clean_request = %{request | options: clean_options}
+    clean_request = %{request | client_options: clean_client_options}
     Jason.encode!(clean_request)
   end
 
@@ -52,7 +53,8 @@ defmodule Rager.Http.Client.Mock do
   defp fetch_and_cache_response(fallback_client, request, cache_file, cache_key) do
     clean_request = %{
       request
-      | options: Keyword.drop(request.options, [:mock_cache_file, :mock_fallback_client])
+      | client_options:
+          Keyword.drop(request.client_options, [:mock_cache_file, :mock_fallback_client])
     }
 
     response = fallback_client.make_request(clean_request)
@@ -88,7 +90,7 @@ defmodule Rager.Http.Client.Mock do
 
     case File.read(cache_file) do
       {:ok, content} ->
-        case Jason.decode(content) do
+        case Helper.decode_json(content) do
           {:ok, cache} -> cache
           {:error, _} -> %{}
         end

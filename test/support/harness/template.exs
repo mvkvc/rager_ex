@@ -1,5 +1,7 @@
 defmodule TemplateTestHarness do
-  alias Rager.{Context, Result}
+  alias Rager.Context
+  alias Rager.Result
+
   import ExUnit.Assertions
 
   defmacro __using__(provider: provider) do
@@ -106,7 +108,8 @@ defmodule TemplateTestHarness do
     variables = %{}
     options = [provider: state.provider, strict: true]
 
-    {:error, result = %Result{}} = Context.template(state.context, template, variables, options)
+    {:error, {_error, result = %Result{}}} =
+      Context.template(state.context, template, variables, options)
 
     assert length(result.errors) > 0
     assert is_nil(result.output)
@@ -139,10 +142,11 @@ defmodule TemplateTestHarness do
     variables = %{"name" => "World"}
     options = [provider: state.provider]
 
-    {:error, result = %Result{}} = Context.template(state.context, template, variables, options)
+    {:error, {_error, result = %Result{}}} =
+      Context.template(state.context, template, variables, options)
 
     assert length(result.errors) > 0
     assert is_nil(result.output)
-    assert hd(result.errors) =~ "invalid_syntax"
+    assert hd(result.errors) =~ "Invalid syntax"
   end
 end

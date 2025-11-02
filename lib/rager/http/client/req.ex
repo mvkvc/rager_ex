@@ -11,7 +11,12 @@ defmodule Rager.Http.Client.Req do
   def make_request(%Request{} = request) do
     options = build_req_options(request)
 
-    case Req.request([method: request.verb, url: request.url] ++ options ++ request.options) do
+    client_options =
+      request.client_options
+      |> Keyword.put_new(:decode_body, false)
+      |> Keyword.put_new(:retry, false)
+
+    case Req.request([method: request.verb, url: request.url] ++ options ++ client_options) do
       {:ok, %{status: status, headers: headers, body: body}} ->
         %Response{
           status: status,

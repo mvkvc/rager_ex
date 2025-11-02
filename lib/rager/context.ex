@@ -2,36 +2,77 @@ defmodule Rager.Context do
   @moduledoc false
 
   alias Rager.Result
+  alias Rager.Search
   alias Rager.Template
 
-  defstruct [:id]
+  defstruct [:id, :client_opts, :http_client, :retries, :retry_ms]
 
   @type t() :: %__MODULE__{
-          id: String.t()
+          id: String.t(),
+          client_opts: keyword(),
+          http_client: module(),
+          retries: non_neg_integer(),
+          retry_ms: non_neg_integer()
         }
 
   @spec new(keyword()) :: t()
   def new(opts \\ []) do
     %__MODULE__{
-      id: Keyword.get(opts, :id, Ecto.UUID.generate())
+      id: Keyword.get(opts, :id, Ecto.UUID.generate()),
+      client_opts: Keyword.get(opts, :client_opts, []),
+      http_client: Keyword.get(opts, :http_client, Application.fetch_env!(:rager, :http_client)),
+      retries: Keyword.get(opts, :retries, 0),
+      retry_ms: Keyword.get(opts, :retry_ms, 1000)
     }
   end
 
-  @spec template(t(), String.t(), map(), keyword()) :: {:ok, Result.t()} | {:error, Result.t()}
+  @spec template(t(), String.t(), map(), keyword()) ::
+          {:ok, Result.t()} | {:error, Rager.Template.Provider.error() | Ecto.Changeset.t()}
   def template(context, template, variables, opts \\ []) do
-    options = Template.Options.new(opts)
-    input = %Template.Input{template: template, variables: variables}
-    execute(context, options, input, & &1.template(&2, &3))
+    with {:ok, options} <- Template.Options.new(opts) do
+      input = %Template.Input{template: template, variables: variables}
+      execute(context, :template, options, input, & &1.template(&2, &3))
+    end
   end
 
-  defp execute(context, options, input, fun) do
-    provider = get_provider(:template, options.provider)
+  @spec search(t(), String.t(), keyword()) ::
+          {:ok, Result.t()} | {:error, Rager.Search.Provider.error() | Ecto.Changeset.t()}
+  def search(context, query, opts \\ []) do
+    with {:ok, options} <- Search.Options.new(opts) do
+      execute(
+        context,
+        :search,
+        options,
+        query,
+        & &1.search(&2, &3, context.client_opts, context.http_client)
+      )
+    end
+  end
 
+  @spec execute(t(), Rager.operation(), Rager.options(), Rager.input(), function()) ::
+          {:ok, Result.t()} | {:error, term()}
+  defp execute(context, operation, options, input, fun) do
+    provider = get_provider(operation, options.provider)
+    execute_with_retry(context, operation, options, input, fun, provider, 0, [])
+  end
+
+  @spec execute_with_retry(
+          t(),
+          Rager.operation(),
+          Rager.options(),
+          Rager.input(),
+          function(),
+          module(),
+          non_neg_integer(),
+          [String.t()]
+        ) :: {:ok, Result.t()} | {:error, term()}
+  defp execute_with_retry(context, operation, options, input, fun, provider, retry, errors) do
     case fun.(provider, options, input) do
       {:ok, output} ->
         result =
           Result.new(
             id: context.id,
+            operation: operation,
             options: options,
             input: input,
             output: output
@@ -39,20 +80,49 @@ defmodule Rager.Context do
 
         {:ok, result}
 
-      {:error, {_error_type, _details} = error} ->
-        error_msg = "#{elem(error, 0)}: #{inspect(elem(error, 1))}"
+      {:error, error} ->
+        format_error_fun = get_format_error(operation)
+        formatted_error = format_error_fun.(error)
+        accumulated_errors = errors ++ [formatted_error]
 
-        result =
-          Result.new(
-            id: context.id,
-            options: options,
-            input: input,
-            errors: [error_msg]
+        if retry < context.retries and retryable_error?(error) do
+          Process.sleep(context.retry_ms)
+
+          execute_with_retry(
+            context,
+            operation,
+            options,
+            input,
+            fun,
+            provider,
+            retry + 1,
+            accumulated_errors
           )
+        else
+          result =
+            Result.new(
+              id: context.id,
+              operation: operation,
+              options: options,
+              input: input,
+              errors: accumulated_errors
+            )
 
-        {:error, result}
+          {:error, {error, result}}
+        end
     end
   end
 
-  defp get_provider(:template, :mustache), do: Template.Provider.Mustache
+  @spec get_provider(Rager.operation(), String.t()) :: module()
+  defp get_provider(:template, "mustache"), do: Template.Provider.Mustache
+  defp get_provider(:search, "exa"), do: Search.Provider.Exa
+
+  @spec get_format_error(Rager.operation()) :: (term() -> String.t())
+  defp get_format_error(:template), do: &Template.Provider.format_error/1
+  defp get_format_error(:search), do: &Search.Provider.format_error/1
+
+  @spec retryable_error?(term()) :: boolean()
+  defp retryable_error?({:rate_limited, _reason}), do: true
+  defp retryable_error?({:api_error, _reason}), do: true
+  defp retryable_error?(_), do: false
 end

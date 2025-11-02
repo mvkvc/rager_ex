@@ -2,6 +2,7 @@ defmodule RagerTestHarness.Http do
   @moduledoc false
 
   import ExUnit.Assertions
+  alias Rager.Http.Helper
   alias Rager.Http.Request
   alias Rager.Http.Response
 
@@ -11,14 +12,14 @@ defmodule RagerTestHarness.Http do
       use ExUnit.Case, async: false
 
       @adapter unquote(Keyword.get(opts, :adapter, Rager.Http.Client.Mock))
-      @request_options unquote(Keyword.get(opts, :request_options, []))
+      @client_options unquote(Keyword.get(opts, :client_options, []))
 
       setup do
-        {:ok, %{adapter: @adapter, request_options: @request_options}}
+        {:ok, %{adapter: @adapter, client_options: @client_options}}
       end
 
       defp build_request(base_request, context) do
-        %{base_request | options: base_request.options ++ context.request_options}
+        %{base_request | client_options: base_request.client_options ++ context.client_options}
       end
 
       defp httpbin_base do
@@ -35,14 +36,21 @@ defmodule RagerTestHarness.Http do
         end
       end
 
+      defp assert_json_error(body, message \\ "Should be JSON error") do
+        case Helper.decode_json(body) do
+          {:ok, _} -> flunk("#{message}: Expected JSON error but got valid JSON")
+          {:error, {:json_error, _}} -> assert true, message
+          {:error, _} -> flunk("#{message}: Expected JSON error but got different error")
+        end
+      end
+
       describe "HTTP GET requests" do
         test "simple get request", context do
           request =
             %Request{
               url: "#{httpbin_base()}/get",
               verb: :get,
-              headers: %{"User-Agent" => "rager-test"},
-              options: [decode_body: false]
+              headers: %{"User-Agent" => "rager-test"}
             }
             |> build_request(context)
 
@@ -62,8 +70,7 @@ defmodule RagerTestHarness.Http do
           request =
             %Request{
               url: "#{httpbin_base()}/get?param1=value1&param2=value2",
-              verb: :get,
-              options: [decode_body: false]
+              verb: :get
             }
             |> build_request(context)
 
@@ -83,8 +90,7 @@ defmodule RagerTestHarness.Http do
               headers: %{
                 "X-Custom-Header" => "custom-value",
                 "Authorization" => "Bearer token123"
-              },
-              options: [decode_body: false]
+              }
             }
             |> build_request(context)
 
@@ -106,8 +112,7 @@ defmodule RagerTestHarness.Http do
               url: "#{httpbin_base()}/post",
               verb: :post,
               headers: %{"Content-Type" => "application/json"},
-              body: json_body,
-              options: [decode_body: false]
+              body: json_body
             }
             |> build_request(context)
 
@@ -128,8 +133,7 @@ defmodule RagerTestHarness.Http do
               url: "#{httpbin_base()}/post",
               verb: :post,
               headers: %{"Content-Type" => "application/x-www-form-urlencoded"},
-              body: form_body,
-              options: [decode_body: false]
+              body: form_body
             }
             |> build_request(context)
 
@@ -149,8 +153,7 @@ defmodule RagerTestHarness.Http do
               url: "#{httpbin_base()}/post",
               verb: :post,
               headers: %{"Content-Type" => "text/plain"},
-              body: text_body,
-              options: [decode_body: false]
+              body: text_body
             }
             |> build_request(context)
 
@@ -171,8 +174,7 @@ defmodule RagerTestHarness.Http do
               url: "#{httpbin_base()}/put",
               verb: :put,
               headers: %{"Content-Type" => "application/json"},
-              body: json_body,
-              options: [decode_body: false]
+              body: json_body
             }
             |> build_request(context)
 
@@ -189,8 +191,7 @@ defmodule RagerTestHarness.Http do
           request =
             %Request{
               url: "#{httpbin_base()}/delete",
-              verb: :delete,
-              options: [decode_body: false]
+              verb: :delete
             }
             |> build_request(context)
 
@@ -211,8 +212,7 @@ defmodule RagerTestHarness.Http do
               url: "#{httpbin_base()}/patch",
               verb: :patch,
               headers: %{"Content-Type" => "application/json"},
-              body: json_body,
-              options: [decode_body: false]
+              body: json_body
             }
             |> build_request(context)
 
@@ -229,8 +229,7 @@ defmodule RagerTestHarness.Http do
           request =
             %Request{
               url: "#{httpbin_base()}/status/404",
-              verb: :get,
-              options: [decode_body: false]
+              verb: :get
             }
             |> build_request(context)
 
@@ -244,7 +243,7 @@ defmodule RagerTestHarness.Http do
             %Request{
               url: "#{httpbin_base()}/status/500",
               verb: :get,
-              options: [max_retries: 0, decode_body: false]
+              client_options: [max_retries: 0]
             }
             |> build_request(context)
 
@@ -258,14 +257,23 @@ defmodule RagerTestHarness.Http do
             %Request{
               url: "#{httpbin_base()}/delay/1",
               verb: :get,
-              timeout: 2000,
-              options: [decode_body: false]
+              timeout: 2000
             }
             |> build_request(context)
 
           response = context.adapter.make_request(request)
 
           assert response.status == 200
+        end
+      end
+
+      describe "JSON error handling" do
+        test "Http.Helper.decode_json handles malformed JSON", _context do
+          malformed_json = ~s({"invalid": json})
+          assert_json_error(malformed_json, "Malformed JSON should return json_error")
+
+          valid_json = ~s({"valid": "json"})
+          assert_valid_json(valid_json, "Valid JSON should parse successfully")
         end
       end
     end

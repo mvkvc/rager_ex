@@ -12,7 +12,8 @@ defmodule Rager.MixProject do
       dialyzer: dialyzer(),
       docs: docs(),
       deps: deps(),
-      aliases: aliases()
+      aliases: aliases(),
+      test_pattern: "*_test.exs"
     ]
   end
 
@@ -46,7 +47,7 @@ defmodule Rager.MixProject do
     [
       {:jason, "~> 1.4"},
       {:ecto, "~> 3.13"},
-      {:bbmustache, "~> 1.12"},
+      {:bbmustache, "~> 1.12", optional: true},
       {:req, "~> 0.5", optional: true},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
