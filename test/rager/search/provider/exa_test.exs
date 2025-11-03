@@ -3,8 +3,6 @@ defmodule Rager.Search.Provider.ExaTest do
     provider: :exa,
     http_client: Rager.Http.Client.Mock,
     client_options: [
-      mock_cache_file: "test/support/cache/search/exa.json",
-      mock_fallback_client: Rager.Http.Client.Req
-    ],
-    provider_options: []
+      mock_cache_file: "test/support/cache/search/exa.json"
+    ]
 end
