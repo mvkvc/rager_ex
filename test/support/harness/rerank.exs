@@ -66,7 +66,8 @@ defmodule RerankTestHarness do
   end
 
   def get_test_data(provider, field) do
-    test_data()[provider][field]
+    provider_atom = if is_binary(provider), do: String.to_atom(provider), else: provider
+    test_data()[provider_atom][field]
   end
 
   def test_simple_rerank(state) do
@@ -117,7 +118,8 @@ defmodule RerankTestHarness do
       assert {:error, {_error, result = %Result{}}} = result
       assert length(result.errors) > 0
       assert is_nil(result.output)
-      assert hd(result.errors) =~ "API key not found"
+      # With optional API key, the request will proceed but fail with auth error
+      assert hd(result.errors) =~ "Authentication error" or hd(result.errors) =~ "auth"
     after
       if original_key, do: System.put_env("COHERE_API_KEY", original_key)
     end

@@ -3,6 +3,9 @@ defmodule Rager.Http.Helper do
 
   alias Rager.Http.Response
 
+  @spec default_http_client() :: Rager.Http.Client.adapter()
+  def default_http_client, do: Rager.Http.Client.Req
+
   @type error() ::
           {:api_error, String.t()}
           | {:auth_error, String.t()}

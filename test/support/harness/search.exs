@@ -61,7 +61,8 @@ defmodule SearchTestHarness do
   end
 
   def get_query(provider, test_name) do
-    test_queries()[provider][test_name]
+    provider_atom = if is_binary(provider), do: String.to_atom(provider), else: provider
+    test_queries()[provider_atom][test_name]
   end
 
   def test_simple_search(state) do

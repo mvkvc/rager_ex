@@ -34,7 +34,7 @@ defmodule Rager.Http.Client.Mock do
   @spec get_fallback_client(Request.t()) :: Rager.Http.Client.adapter()
   defp get_fallback_client(request) do
     Keyword.get(request.client_options, :mock_fallback_client) ||
-      Application.fetch_env!(:rager, :http_client)
+      Helper.default_http_client()
   end
 
   @spec generate_cache_key(Request.t()) :: String.t()

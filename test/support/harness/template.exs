@@ -65,7 +65,8 @@ defmodule TemplateTestHarness do
   end
 
   def get_template(provider, test_name) do
-    template_data()[provider][test_name]
+    provider_atom = if is_binary(provider), do: String.to_atom(provider), else: provider
+    template_data()[provider_atom][test_name]
   end
 
   def test_simple_template(state) do

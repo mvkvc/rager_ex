@@ -3,20 +3,20 @@ defmodule Rager.Search.Options do
 
   import Ecto.Changeset
 
-  defstruct [:n, :provider, :provider_opts, :api_key]
+  defstruct [:provider, :api_key, :n, :provider_opts]
 
   @type t() :: %__MODULE__{
-          n: pos_integer(),
           provider: String.t(),
-          provider_opts: map(),
-          api_key: String.t() | nil
+          api_key: String.t() | nil,
+          n: pos_integer(),
+          provider_opts: map()
         }
 
   @types %{
-    n: :integer,
     provider: :string,
-    provider_opts: :map,
-    api_key: :string
+    api_key: :string,
+    n: :integer,
+    provider_opts: :map
   }
 
   @spec new(keyword()) :: {:ok, t()} | {:error, Ecto.Changeset.t()}
@@ -29,8 +29,8 @@ defmodule Rager.Search.Options do
     }
 
     {%__MODULE__{}, @types}
-    |> cast(params, [:n, :provider, :provider_opts, :api_key])
-    |> validate_required([:n, :provider, :provider_opts])
+    |> cast(params, [:provider, :api_key, :n, :provider_opts])
+    |> validate_required([:provider, :n, :provider_opts])
     |> validate_number(:n, greater_than: 0)
     |> validate_inclusion(:provider, ["exa"])
     |> apply_action(:insert)

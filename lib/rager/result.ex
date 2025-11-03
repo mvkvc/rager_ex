@@ -1,6 +1,8 @@
 defmodule Rager.Result do
   @moduledoc false
 
+  alias Rager.Types
+
   defstruct [
     :id,
     :operation,
@@ -12,26 +14,22 @@ defmodule Rager.Result do
 
   @type t() :: %__MODULE__{
           id: String.t(),
-          operation: Rager.operation(),
-          options: Rager.options(),
-          input: Rager.input(),
-          output: Rager.output() | nil,
+          operation: Types.operation(),
+          options: Types.options(),
+          input: Types.input(),
+          output: Types.output() | nil,
           errors: [String.t()]
         }
 
-  @spec new(keyword()) :: t() | :error
+  @spec new(keyword()) :: t()
   def new(opts \\ []) do
-    with {:ok, operation} <- Keyword.fetch(opts, :operation),
-         {:ok, options} <- Keyword.fetch(opts, :options),
-         {:ok, input} <- Keyword.fetch(opts, :input) do
-      %__MODULE__{
-        id: Keyword.get(opts, :id, Ecto.UUID.generate()),
-        operation: operation,
-        options: options,
-        input: input,
-        output: Keyword.get(opts, :output),
-        errors: Keyword.get(opts, :errors, [])
-      }
-    end
+    %__MODULE__{
+      id: Keyword.get(opts, :id, Ecto.UUID.generate()),
+      operation: Keyword.fetch!(opts, :operation),
+      options: Keyword.fetch!(opts, :options),
+      input: Keyword.fetch!(opts, :input),
+      output: Keyword.get(opts, :output),
+      errors: Keyword.get(opts, :errors, [])
+    }
   end
 end
